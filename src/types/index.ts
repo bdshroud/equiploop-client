@@ -1,31 +1,20 @@
-/**
- * EquipLoop shared domain types.
- *
- * These mirror the server contract in equiploop-server/src/seed and the
- * public /api routes. Update both sides together when the shape changes.
- */
+export type MaintenanceWindow = {
+  _id?: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  reason: string;
+  createdBy: string; // user ID or "system"
+  createdAt?: string;
+};
 
-export type EquipmentCategory =
-  | "Construction Equipment"
-  | "Photography Equipment"
-  | "Vehicles & Transportation"
-  | "Agriculture Equipment"
-  | "Electronics"
-  | "Event Equipment"
-  | "Power Tools"
-  | "Heavy Machinery"
-  | "Material Handling"
-  | "Generators & Power";
-
-export type EquipmentCondition = "Brand New" | "Excellent" | "Good";
-
-export type RentalType = "Daily" | "Weekly" | "Monthly";
-
-export interface EquipmentLocation {
-  city: string;
-  state: string;
-  address?: string;
-}
+export type MaintenanceLog = {
+  _id?: string;
+  operatingHours: number;
+  serviceType: string;
+  notes?: string;
+  performedAt: string; // YYYY-MM-DD or ISO
+  performedBy: string; // user ID or "system"
+};
 
 export interface Equipment {
   _id: string;
@@ -54,13 +43,44 @@ export interface Equipment {
   rating: number; // 4.5 to 5.0
   totalReviews: number;
   totalBookings: number;
+  // NEW maintenance fields (optional – legacy equipment may not have these yet)
+  operatingHours?: number;
+  serviceIntervalHours?: number | null;
+  lastServicedAt?: string | null;
+  serviceStatus?: 'OK' | 'MAINTENANCE_DUE';
+  maintenanceWindows?: MaintenanceWindow[];
+  maintenanceLogs?: MaintenanceLog[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** Shared EquipLoop domain types (mirrors server contract). */
+export type EquipmentCategory =
+  | "Construction Equipment"
+  | "Photography Equipment"
+  | "Vehicles & Transportation"
+  | "Agriculture Equipment"
+  | "Electronics"
+  | "Event Equipment"
+  | "Power Tools"
+  | "Heavy Machinery"
+  | "Material Handling"
+  | "Generators & Power";
+
+export type EquipmentCondition = "Brand New" | "Excellent" | "Good";
+
+export type RentalType = "Daily" | "Weekly" | "Monthly";
+
+export interface EquipmentLocation {
+  city: string;
+  state: string;
+  address?: string;
 }
 
 /** Back-compat alias: the card component and browse page both refer to this name. */
 export type EquipmentItem = Equipment;
 
+/** Equipment list response (also used by the browse page). */
 export interface EquipmentListResponse extends ApiResponse<Equipment[]> {
   pagination?: PaginatedInfo<Equipment>;
 }
@@ -112,7 +132,27 @@ export interface EquipmentReview {
   createdAt: string;
 }
 
-export interface BookingResponse {
+export type DepositStatus =
+  | "NONE"
+  | "AUTHORIZED"
+  | "RELEASED"
+  | "PARTIALLY_CAPTURED"
+  | "CAPTURED"
+  | "FAILED";
+
+export interface BookingDepositInfo {
+  depositAmount?: number;
+  depositCurrency?: string;
+  depositPaymentIntentId?: string | null;
+  depositStatus?: DepositStatus;
+  depositCapturedAmount?: number;
+  depositCaptureReason?: string;
+  depositReleasedAt?: string;
+  depositCapturedAt?: string;
+  securityDeposit?: number;
+}
+
+export interface BookingResponse extends BookingDepositInfo {
   _id: string;
   status?: string;
   paymentStatus?: string;

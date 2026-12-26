@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Star,
@@ -30,6 +30,8 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
 import { EquipmentImage } from "@/components/equipment/EquipmentImage";
+import { JobScopeEstimatorDrawer } from "@/components/equipment/JobScopeEstimatorDrawer";
+import { calculateBookingTotals, calculateRentalDays } from "@/lib/pricing";
 import { useSession } from "@/lib/auth-client";
 import { apiErrorMessage, fetchApi } from "@/lib/api";
 import { bookingWidgetSchema, reviewSchema } from "@/lib/schemas";
@@ -44,6 +46,7 @@ type EquipmentDetail = Equipment & {
 function EquipmentDetailContent() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const id = params.id as string;
   const { data: session, isPending: sessionLoading } = useSession();
 
@@ -55,13 +58,15 @@ function EquipmentDetailContent() {
 
   // Booking Form State (Modal / Sticky Widget)
   const [todayStr, setTodayStr] = React.useState("");
-  const [startDate, setStartDate] = React.useState("");
-  const [endDate, setEndDate] = React.useState("");
+  const [startDate, setStartDate] = React.useState(searchParams.get("startDate") || "");
+  const [endDate, setEndDate] = React.useState(searchParams.get("endDate") || "");
   const [requiredQuantity, setRequiredQuantity] = React.useState(1);
-  const [deliveryOption, setDeliveryOption] = React.useState<"Pickup" | "Delivery">("Pickup");
+  const [deliveryOption, setDeliveryOption] = React.useState<"Pickup" | "Delivery">(
+    searchParams.get("deliveryOption") === "Delivery" ? "Delivery" : "Pickup"
+  );
   const [deliveryAddress, setDeliveryAddress] = React.useState("");
   const [customerPhone, setCustomerPhone] = React.useState("");
-  const [notes, setNotes] = React.useState("");
+  const [notes, setNotes] = React.useState(searchParams.get("notes") || "");
   const [bookingLoading, setBookingLoading] = React.useState(false);
 
   // Review Form State
@@ -113,23 +118,16 @@ function EquipmentDetailContent() {
     }
   }, [sessionLoading, session, router, id]);
 
-  // Calculations for booking duration and quantity
-  const calculateDays = () => {
-    if (!startDate || !endDate) return 1;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return 1;
-    const diff = Math.abs(end.getTime() - start.getTime());
-    return Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-  };
-
-  const totalDays = calculateDays();
+  // Calculations for booking duration and quantity (shared server-matching pricing helper)
+  const totalDays = calculateRentalDays(startDate, endDate);
   const dailyRate = item?.rentalPrice || item?.pricePerDay || 0;
   const quantity = Math.max(1, requiredQuantity);
-  const rentalFee = dailyRate * totalDays * quantity;
-  const securityDeposit = (item?.securityDeposit || 0) * quantity;
-  const serviceFee = Math.round(rentalFee * 0.05) || 10;
-  const totalAmount = rentalFee + securityDeposit + serviceFee;
+  const { rentalFee, securityDeposit, serviceFee, totalAmount } = calculateBookingTotals({
+    dailyRate,
+    totalDays,
+    quantity,
+    securityDeposit: item?.securityDeposit || 0,
+  });
 
   const handleToggleFavorite = async () => {
     if (!session?.user) {
@@ -318,17 +316,23 @@ function EquipmentDetailContent() {
     <div className="min-h-screen bg-background py-8 sm:py-12 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Back Link & Category Path */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-6">
-          <Link href="/equipment" className="hover:text-amber-text transition-colors flex items-center gap-1 font-medium">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>All Equipment</span>
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link href={`/equipment?category=${encodeURIComponent(item.category)}`} className="hover:text-amber-text transition-colors">
-            {item.category}
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground font-semibold truncate max-w-xs">{displayTitle}</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
+            <Link href="/equipment" className="hover:text-amber-text transition-colors flex items-center gap-1 font-medium shrink-0">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>All Equipment</span>
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <Link href={`/equipment?category=${encodeURIComponent(item.category)}`} className="hover:text-amber-text transition-colors shrink-0">
+              {item.category}
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <span className="text-foreground font-semibold truncate max-w-xs">{displayTitle}</span>
+          </div>
+          <JobScopeEstimatorDrawer
+            triggerLabel="Estimate Job Quote"
+            defaultProjectBrief={`${displayTitle} (${item.category})`}
+          />
         </div>
 
         {/* Title Header */}

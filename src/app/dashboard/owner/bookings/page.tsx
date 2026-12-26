@@ -16,8 +16,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { apiErrorMessage, fetchApi } from "@/lib/api";
 import { toast } from "sonner";
+import {
+  DepositControls,
+  DepositStatusBadge,
+} from "@/components/bookings/DepositControls";
+import type { BookingDepositInfo } from "@/types";
 
-interface OwnerBooking {
+interface OwnerBooking extends BookingDepositInfo {
   _id: string;
   equipmentId: string;
   equipmentTitle: string;
@@ -143,6 +148,7 @@ export default function OwnerBookingsPage() {
                   <th className="py-3 px-4">Required Quantity</th>
                   <th className="py-3 px-4">Booking Amount</th>
                   <th className="py-3 px-4">Payment Status</th>
+                  <th className="py-3 px-4">Deposit Hold</th>
                   <th className="py-3 px-4">Booking Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -198,6 +204,16 @@ export default function OwnerBookingsPage() {
                       </Badge>
                     </td>
 
+                    {/* Deposit Hold Status */}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <DepositStatusBadge
+                        depositStatus={b.depositStatus}
+                        depositAmount={b.depositAmount}
+                        depositCapturedAmount={b.depositCapturedAmount}
+                        securityDeposit={b.securityDeposit}
+                      />
+                    </td>
+
                     {/* Booking Status */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {getStatusBadge(b.status)}
@@ -245,6 +261,15 @@ export default function OwnerBookingsPage() {
                             Mark Returned
                           </Button>
                         )}
+
+                        <DepositControls
+                          bookingId={b._id}
+                          equipmentTitle={b.equipmentTitle}
+                          depositStatus={b.depositStatus}
+                          depositAmount={b.depositAmount}
+                          securityDeposit={b.securityDeposit}
+                          onUpdated={loadBookings}
+                        />
                       </div>
                     </td>
                   </tr>

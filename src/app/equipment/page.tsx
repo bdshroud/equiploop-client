@@ -15,6 +15,8 @@ import {
   Calendar,
 } from "lucide-react";
 import { EquipmentCard, EquipmentItem } from "@/components/equipment/EquipmentCard";
+import { AiRecommenderBar } from "@/components/equipment/AiRecommenderBar";
+import { JobScopeEstimatorDrawer } from "@/components/equipment/JobScopeEstimatorDrawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -187,17 +189,47 @@ function EquipmentBrowseContent() {
     <div className="min-h-screen bg-background py-8 sm:py-12 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Breadcrumb & Title */}
-        <div className="mb-8">
-          <div className="text-xs font-semibold uppercase tracking-wider text-amber-text mb-1">
-            Commercial Fleet Catalog
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-text mb-1">
+              Commercial Fleet Catalog
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-black text-foreground tracking-tight">
+              All Equipment
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Showing {totalCount} verified machines available for job-site dispatch or local pickup.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-foreground tracking-tight">
-            All Equipment
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Showing {totalCount} verified machines available for job-site dispatch or local pickup.
-          </p>
+          <JobScopeEstimatorDrawer
+            onApplySuggestedFilters={(suggestedCategory) => {
+              setCategory(suggestedCategory);
+              setPage(1);
+              router.push(`/equipment?category=${encodeURIComponent(suggestedCategory)}`);
+            }}
+          />
         </div>
+
+        {/* AI Natural-Language Equipment Recommender */}
+        <AiRecommenderBar
+          onApplyFilters={(filters) => {
+            const params = new URLSearchParams();
+            if (filters.category) {
+              setCategory(filters.category);
+              params.set("category", filters.category);
+            }
+            if (filters.maxPrice) {
+              setMaxPrice(filters.maxPrice);
+              params.set("maxPrice", filters.maxPrice);
+            }
+            if (filters.search) {
+              setSearch(filters.search);
+              params.set("search", filters.search);
+            }
+            setPage(1);
+            router.push(`/equipment?${params.toString()}`);
+          }}
+        />
 
         {/* Top Control Bar: Search by Equipment Name & Location */}
         <div className="p-4 rounded-2xl bg-card border border-border shadow-xs mb-8 flex flex-col lg:flex-row items-center justify-between gap-4">

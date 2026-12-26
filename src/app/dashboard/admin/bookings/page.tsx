@@ -18,8 +18,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { apiErrorMessage, fetchApi } from "@/lib/api";
 import { toast } from "sonner";
+import {
+  DepositControls,
+  DepositStatusBadge,
+} from "@/components/bookings/DepositControls";
+import type { BookingDepositInfo } from "@/types";
 
-interface AdminBookingItem {
+interface AdminBookingItem extends BookingDepositInfo {
   _id: string;
   equipmentId: string;
   equipmentTitle: string;
@@ -130,7 +135,8 @@ export default function AdminBookingsAuditPage() {
                 <th className="py-3.5 px-4">Rental Duration</th>
                 <th className="py-3.5 px-4">Booking Amount</th>
                 <th className="py-3.5 px-4">Payment Status</th>
-                <th className="py-3.5 px-4 text-right">Booking Status</th>
+                <th className="py-3.5 px-4">Deposit Hold</th>
+                <th className="py-3.5 px-4 text-right">Booking Status / Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -185,9 +191,19 @@ export default function AdminBookingsAuditPage() {
                     </Badge>
                   </td>
 
+                  {/* Deposit Hold Status */}
+                  <td className="py-3.5 px-4">
+                    <DepositStatusBadge
+                      depositStatus={b.depositStatus}
+                      depositAmount={b.depositAmount}
+                      depositCapturedAmount={b.depositCapturedAmount}
+                      securityDeposit={b.securityDeposit}
+                    />
+                  </td>
+
                   {/* Booking Status / Actions */}
                   <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
                       <select
                         value={b.status}
                         onChange={(e) => handleUpdateStatus(b._id, e.target.value)}
@@ -199,6 +215,14 @@ export default function AdminBookingsAuditPage() {
                         <option value="Completed">Completed</option>
                         <option value="Cancelled">Cancelled</option>
                       </select>
+                      <DepositControls
+                        bookingId={b._id}
+                        equipmentTitle={b.equipmentTitle}
+                        depositStatus={b.depositStatus}
+                        depositAmount={b.depositAmount}
+                        securityDeposit={b.securityDeposit}
+                        onUpdated={loadAllBookings}
+                      />
                     </div>
                   </td>
                 </tr>
