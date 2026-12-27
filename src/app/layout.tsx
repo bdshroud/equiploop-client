@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { LiveAssistantWidget } from "@/components/assistant/LiveAssistantWidget";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -63,6 +64,7 @@ export default function RootLayout({
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
+          <LiveAssistantWidget />
           <Toaster richColors position="top-right" closeButton />
         </ThemeProvider>
       </body>

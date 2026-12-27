@@ -189,3 +189,49 @@ export interface EquipLoopSession {
   user: BetterAuthUser;
   session: BetterAuthSession;
 }
+
+export interface EquipmentRecommendDateRange {
+  startDate: string;
+  endDate: string;
+}
+
+export interface RecommendedFilters {
+  categories: string[];
+  maxDailyRate: number | null;
+  powerType: string | null;
+  keywords: string[];
+}
+
+export interface EquipmentRecommendResponse {
+  reasoning: string;
+  extractedFilters: RecommendedFilters;
+  results: Equipment[];
+  fallbackUsed: boolean;
+  dateRange?: EquipmentRecommendDateRange;
+}
+
+export interface QuoteLineItem {
+  equipmentId: string;
+  title: string;
+  category: EquipmentCategory;
+  dailyRate: number;
+  durationDays: number;
+  quantity: number;
+  lineTotal: number;
+  imageUrl: string;
+}
+
+export interface QuoteEstimateResponse {
+  scopeSummary: string;
+  estimatedOperatingHours: number;
+  suggestedAttachments: string[];
+  deliveryWindowNote: string;
+  lineItems: QuoteLineItem[];
+  subtotal: number;
+  estimatedDeliveryFee: number;
+  estimatedTotal: number;
+  recommendedCategories: string[];
+  durationDays: number;
+  locationKm: number | null;
+  fallbackUsed: boolean;
+}
